@@ -1,0 +1,13 @@
+name: Test PGA Connection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+      - name: Test PGA connection
+        run: python pga_test.py
