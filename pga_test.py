@@ -1,3 +1,4 @@
+
 import urllib.request
 import json
 import base64
@@ -16,12 +17,15 @@ query LeaderboardCompressedV3($leaderboardCompressedV3Id: ID!) {
 
 body = json.dumps({
     "operationName": "LeaderboardCompressedV3",
-    "variables": {"leaderboardCompressedV3Id": "R2027014"},
+    "variables": {
+        "leaderboardCompressedV3Id": "R2027014"
+    },
     "query": query
 }).encode()
 
 headers = {
     "Content-Type": "application/json",
+    "Accept": "application/json",
     "x-api-key": "da2-gsrx5bibzbb4njvhl7t37wqyl4",
     "x-pgat-platform": "web",
     "Origin": "https://www.pgatour.com",
@@ -30,27 +34,45 @@ headers = {
 }
 
 try:
-    req = urllib.request.Request(url, data=body, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as response:
+    request = urllib.request.Request(
+        url,
+        data=body,
+        headers=headers,
+        method="POST"
+    )
+
+    with urllib.request.urlopen(request, timeout=20) as response:
         result = json.loads(response.read().decode())
+
+    if result.get("errors"):
+        print("GRAPHQL ERRORS:")
+        print(json.dumps(result["errors"], indent=2))
 
     data = result.get("data", {}).get("leaderboardCompressedV3")
 
-    if not data or not data.get("payload"):
+    if not data:
+        print("NO LEADERBOARD DATA")
+        print(json.dumps(result, indent=2)[:4000])
+
+    elif not data.get("payload"):
         print("NO LEADERBOARD PAYLOAD")
-        print(json.dumps(result)[:2000])
+        print(json.dumps(data, indent=2)[:4000])
+
     else:
-                decoded = gzip.decompress(
+        decoded = gzip.decompress(
             base64.b64decode(data["payload"])
         )
+
         leaderboard = json.loads(decoded)
-        print("RESPONSE KEYS:", list(leaderboard.keys()))
-        print("RESPONSE SAMPLE:", json.dumps(leaderboard)[:3000])
-        players = leaderboard.get("players", [])
 
         print("LEADERBOARD DATA RECEIVED!")
-        print("PLAYER COUNT:", len(players))
-        print("FIRST PLAYER:", json.dumps(players[0] if players else {})[:1500])
+        print("RESPONSE KEYS:", list(leaderboard.keys()))
+        print("RESPONSE SAMPLE:")
+        print(json.dumps(leaderboard, indent=2)[:4000])
 
-except Exception as e:
-    print("ERROR:", repr(e))
+        players = leaderboard.get("players", [])
+        print("PLAYER COUNT:", len(players))
+
+except Exception as error:
+    print("CONNECTION FAILED:")
+    print(repr(error))
