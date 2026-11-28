@@ -40,13 +40,13 @@ try:
         print("NO LEADERBOARD PAYLOAD")
         print(json.dumps(result)[:2000])
     else:
-        decoded = gzip.decompress(
+                decoded = gzip.decompress(
             base64.b64decode(data["payload"])
         )
         leaderboard = json.loads(decoded)
         print("RESPONSE KEYS:", list(leaderboard.keys()))
-print("RESPONSE SAMPLE:", json.dumps(leaderboard)[:3000])
-players = leaderboard.get("players", [])
+        print("RESPONSE SAMPLE:", json.dumps(leaderboard)[:3000])
+        players = leaderboard.get("players", [])
 
         print("LEADERBOARD DATA RECEIVED!")
         print("PLAYER COUNT:", len(players))
