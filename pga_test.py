@@ -44,7 +44,9 @@ try:
             base64.b64decode(data["payload"])
         )
         leaderboard = json.loads(decoded)
-        players = leaderboard.get("players", [])
+        print("RESPONSE KEYS:", list(leaderboard.keys()))
+print("RESPONSE SAMPLE:", json.dumps(leaderboard)[:3000])
+players = leaderboard.get("players", [])
 
         print("LEADERBOARD DATA RECEIVED!")
         print("PLAYER COUNT:", len(players))
