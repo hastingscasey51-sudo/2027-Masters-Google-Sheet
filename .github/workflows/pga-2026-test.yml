@@ -7,6 +7,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    env:
+      SHEETS_WEB_APP_URL: ${{ secrets.SHEETS_WEB_APP_URL }}
+      SHEETS_SHARED_KEY: ${{ secrets.SHEETS_SHARED_KEY }}
+
     steps:
       - name: Get repository files
         uses: actions/checkout@v4
