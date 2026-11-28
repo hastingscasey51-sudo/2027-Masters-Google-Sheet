@@ -1,0 +1,15 @@
+name: Test 2026 Masters Data
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Run historical data test
+        run: python pga_2026_test.py
