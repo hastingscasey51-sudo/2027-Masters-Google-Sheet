@@ -1,3 +1,4 @@
+
 name: Test PGA Connection
 
 on:
@@ -6,8 +7,14 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    env:
+      SHEETS_WEB_APP_URL: ${{ secrets.SHEETS_WEB_APP_URL }}
+      SHEETS_SHARED_KEY: ${{ secrets.SHEETS_SHARED_KEY }}
+
     steps:
       - name: Get repository files
         uses: actions/checkout@v4
-      - name: Test PGA connection
+
+      - name: Run PGA connection
         run: python pga_test.py
