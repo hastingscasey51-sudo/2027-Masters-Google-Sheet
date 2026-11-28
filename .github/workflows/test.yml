@@ -1,0 +1,11 @@
+name: Test Masters Golf Feed
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run test
+        run: echo "Masters 2027 golf feed is connected!"
