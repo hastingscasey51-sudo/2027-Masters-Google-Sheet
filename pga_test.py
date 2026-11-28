@@ -3,8 +3,10 @@ import urllib.request
 import json
 import base64
 import gzip
+import os
+import urllib.parse
 
-url = "https://orchestrator.pgatour.com/graphql"
+PGA_URL = "https://orchestrator.pgatour.com/graphql"
 
 query = """
 query LeaderboardCompressedV3($leaderboardCompressedV3Id: ID!) {
@@ -25,7 +27,6 @@ body = json.dumps({
 
 headers = {
     "Content-Type": "application/json",
-    "Accept": "application/json",
     "x-api-key": "da2-gsrx5bibzbb4njvhl7t37wqyl4",
     "x-pgat-platform": "web",
     "Origin": "https://www.pgatour.com",
@@ -33,46 +34,44 @@ headers = {
     "User-Agent": "Mozilla/5.0"
 }
 
-try:
-    request = urllib.request.Request(
-        url,
-        data=body,
-        headers=headers,
-        method="POST"
-    )
+request = urllib.request.Request(
+    PGA_URL,
+    data=body,
+    headers=headers,
+    method="POST"
+)
 
-    with urllib.request.urlopen(request, timeout=20) as response:
-        result = json.loads(response.read().decode())
+with urllib.request.urlopen(request, timeout=20) as response:
+    result = json.loads(response.read().decode())
 
-    if result.get("errors"):
-        print("GRAPHQL ERRORS:")
-        print(json.dumps(result["errors"], indent=2))
+data = result.get("data", {}).get("leaderboardCompressedV3")
 
-    data = result.get("data", {}).get("leaderboardCompressedV3")
+if not data or not data.get("payload"):
+    raise Exception("PGA leaderboard payload is unavailable")
 
-    if not data:
-        print("NO LEADERBOARD DATA")
-        print(json.dumps(result, indent=2)[:4000])
+decoded = gzip.decompress(base64.b64decode(data["payload"]))
+leaderboard = json.loads(decoded)
 
-    elif not data.get("payload"):
-        print("NO LEADERBOARD PAYLOAD")
-        print(json.dumps(data, indent=2)[:4000])
+sheet_url = os.environ["SHEETS_WEB_APP_URL"]
+shared_key = os.environ["SHEETS_SHARED_KEY"]
 
-    else:
-        decoded = gzip.decompress(
-            base64.b64decode(data["payload"])
-        )
+send_url = sheet_url + "?" + urllib.parse.urlencode({
+    "key": shared_key
+})
 
-        leaderboard = json.loads(decoded)
+send_body = json.dumps(leaderboard).encode()
 
-        print("LEADERBOARD DATA RECEIVED!")
-        print("RESPONSE KEYS:", list(leaderboard.keys()))
-        print("RESPONSE SAMPLE:")
-        print(json.dumps(leaderboard, indent=2)[:4000])
+send_request = urllib.request.Request(
+    send_url,
+    data=send_body,
+    headers={"Content-Type": "application/json"},
+    method="POST"
+)
 
-        players = leaderboard.get("players", [])
-        print("PLAYER COUNT:", len(players))
+with urllib.request.urlopen(send_request, timeout=30) as response:
+    print("GOOGLE SHEETS STATUS:", response.status)
+    print("GOOGLE SHEETS RESPONSE:", response.read().decode())
 
-except Exception as error:
-    print("CONNECTION FAILED:")
-    print(repr(error))
+print("PGA TOURNAMENT STATUS:", leaderboard.get("tournamentStatus"))
+print("PGA PLAYER COUNT:", len(leaderboard.get("players", [])))
+print("GOOGLE SHEETS UPDATE COMPLETE")
