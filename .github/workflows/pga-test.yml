@@ -1,11 +1,13 @@
 
-name: Test PGA Connection
+name: Masters Golf Leaderboard Update
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 jobs:
-  test:
+  update:
     runs-on: ubuntu-latest
 
     env:
@@ -16,5 +18,5 @@ jobs:
       - name: Get repository files
         uses: actions/checkout@v4
 
-      - name: Run PGA connection
+      - name: Update golf leaderboard
         run: python pga_test.py
