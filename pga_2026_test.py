@@ -1,8 +1,10 @@
 
 import urllib.request
+import urllib.parse
 import json
 import base64
 import gzip
+import os
 
 url = "https://orchestrator.pgatour.com/graphql"
 
@@ -34,32 +36,47 @@ headers = {
 
 try:
     request = urllib.request.Request(
-        url,
-        data=body,
-        headers=headers,
-        method="POST"
+        url, data=body, headers=headers, method="POST"
     )
 
     with urllib.request.urlopen(request, timeout=20) as response:
         result = json.loads(response.read().decode())
 
-    data = result.get("data", {}).get("leaderboardCompressedV3")
+    compressed = result.get("data", {}).get("leaderboardCompressedV3")
 
-    if not data or not data.get("payload"):
+    if not compressed or not compressed.get("payload"):
         print("NO LEADERBOARD PAYLOAD")
         print(json.dumps(result, indent=2)[:4000])
-    else:
-        decoded = gzip.decompress(
-            base64.b64decode(data["payload"])
-        )
-        leaderboard = json.loads(decoded)
+        raise SystemExit(1)
 
-        print("2026 MASTERS DATA RECEIVED")
-        print("TOURNAMENT STATUS:", leaderboard.get("tournamentStatus"))
-        print("RESPONSE KEYS:", list(leaderboard.keys()))
-        print("PLAYER COUNT:", len(leaderboard.get("players", [])))
-        print("PLAYER SAMPLE:")
-        print(json.dumps(leaderboard.get("players", [])[:2], indent=2)[:5000])
+    decoded = gzip.decompress(base64.b64decode(compressed["payload"]))
+    leaderboard = json.loads(decoded)
+
+    players = leaderboard.get("players", [])
+    print("2026 MASTERS DATA RECEIVED")
+    print("PLAYER COUNT:", len(players))
+
+    # Send the leaderboard to Google Sheets
+    sheet_url = os.environ["SHEETS_WEB_APP_URL"]
+    shared_key = os.environ["SHEETS_SHARED_KEY"]
+
+    destination = sheet_url + "?" + urllib.parse.urlencode({
+        "key": shared_key
+    })
+
+    sheet_request = urllib.request.Request(
+        destination,
+        data=json.dumps(leaderboard).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    with urllib.request.urlopen(sheet_request, timeout=30) as response:
+        print("GOOGLE SHEETS STATUS:", response.status)
+        print("GOOGLE SHEETS RESPONSE:", response.read().decode())
+
+    print("2026 TEST UPDATE COMPLETE")
 
 except Exception as error:
     print("CONNECTION FAILED:", repr(error))
+    raise
